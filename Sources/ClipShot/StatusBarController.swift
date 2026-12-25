@@ -28,11 +28,135 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     func updateStatusIcon() {
         guard let button = statusItem.button else { return }
-        let symbolName = settings.isMonitoringEnabled ? "crop" : "pause.circle"
-        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: L10n.appName)
-        image?.isTemplate = true
+        let isActive = settings.isMonitoringEnabled
+        let description = isActive ? L10n.appName : "\(L10n.appName) — \(L10n.monitoringPaused)"
+        let image = makeStatusBarIcon(isActive: isActive, accessibilityDescription: description)
         button.image = image
-        button.toolTip = settings.isMonitoringEnabled ? L10n.appName : "\(L10n.appName) (\(L10n.monitoringPaused))"
+        button.imagePosition = .imageOnly
+        button.toolTip = isActive ? L10n.appName : "\(L10n.appName) (\(L10n.monitoringPaused))"
+    }
+
+    private func makeStatusBarIcon(isActive: Bool, accessibilityDescription: String) -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.setAllowsAntialiasing(true)
+            ctx.setShouldAntialias(true)
+
+            let frame = CGRect(x: 2.25, y: 2.5, width: 13.5, height: 13.0)
+            let arm: CGFloat = 3.7
+            let r: CGFloat = 1.85
+            let bracketPath = CGMutablePath()
+
+            // Top-left bracket
+            bracketPath.move(to: CGPoint(x: frame.minX, y: frame.maxY - arm))
+            bracketPath.addArc(
+                tangent1End: CGPoint(x: frame.minX, y: frame.maxY),
+                tangent2End: CGPoint(x: frame.minX + arm, y: frame.maxY),
+                radius: r
+            )
+            bracketPath.addLine(to: CGPoint(x: frame.minX + arm, y: frame.maxY))
+
+            // Top-right bracket
+            bracketPath.move(to: CGPoint(x: frame.maxX - arm, y: frame.maxY))
+            bracketPath.addArc(
+                tangent1End: CGPoint(x: frame.maxX, y: frame.maxY),
+                tangent2End: CGPoint(x: frame.maxX, y: frame.maxY - arm),
+                radius: r
+            )
+            bracketPath.addLine(to: CGPoint(x: frame.maxX, y: frame.maxY - arm))
+
+            // Bottom-right bracket
+            bracketPath.move(to: CGPoint(x: frame.maxX, y: frame.minY + arm))
+            bracketPath.addArc(
+                tangent1End: CGPoint(x: frame.maxX, y: frame.minY),
+                tangent2End: CGPoint(x: frame.maxX - arm, y: frame.minY),
+                radius: r
+            )
+            bracketPath.addLine(to: CGPoint(x: frame.maxX - arm, y: frame.minY))
+
+            // Bottom-left bracket
+            bracketPath.move(to: CGPoint(x: frame.minX + arm, y: frame.minY))
+            bracketPath.addArc(
+                tangent1End: CGPoint(x: frame.minX, y: frame.minY),
+                tangent2End: CGPoint(x: frame.minX, y: frame.minY + arm),
+                radius: r
+            )
+            bracketPath.addLine(to: CGPoint(x: frame.minX, y: frame.minY + arm))
+
+            // Base viewfinder + signature diagonal annotation vector arrow
+            let inkAlpha: CGFloat = isActive ? 1.0 : 0.42
+            ctx.saveGState()
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(inkAlpha).cgColor)
+            ctx.setFillColor(NSColor.black.withAlphaComponent(inkAlpha).cgColor)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+
+            ctx.addPath(bracketPath)
+            ctx.setLineWidth(1.35)
+            ctx.strokePath()
+
+            // Diagonal annotation arrow inside the viewfinder
+            let tail = CGPoint(x: 6.1, y: 6.0)
+            let tip = CGPoint(x: 12.1, y: 12.0)
+            ctx.setLineWidth(1.4)
+            ctx.move(to: tail)
+            ctx.addLine(to: CGPoint(x: tip.x - 0.35, y: tip.y - 0.35))
+            ctx.strokePath()
+
+            // Crisp open dart chevron arrowhead
+            ctx.move(to: CGPoint(x: tip.x - 3.35, y: tip.y))
+            ctx.addLine(to: tip)
+            ctx.addLine(to: CGPoint(x: tip.x, y: tip.y - 3.35))
+            ctx.strokePath()
+
+            // Subtle selection anchor dot at tail
+            ctx.fillEllipse(in: CGRect(x: tail.x - 1.25, y: tail.y - 1.25, width: 2.5, height: 2.5))
+            ctx.restoreGState()
+
+            if !isActive {
+                // Clear halo knockout so the pause bars read cleanly over the dimmed reticle
+                let badgeCenter = CGPoint(x: 13.7, y: 4.5)
+                let cutoutRect = CGRect(
+                    x: badgeCenter.x - 4.0,
+                    y: badgeCenter.y - 4.0,
+                    width: 8.0,
+                    height: 8.0
+                )
+                ctx.saveGState()
+                ctx.setBlendMode(.clear)
+                ctx.fillEllipse(in: cutoutRect)
+                ctx.restoreGState()
+
+                // Crisp high-contrast solid pause bars (two rounded vertical pills)
+                ctx.saveGState()
+                ctx.setFillColor(NSColor.black.cgColor)
+                let barW: CGFloat = 1.55
+                let barH: CGFloat = 5.0
+                let gap: CGFloat = 1.45
+                let leftBar = CGRect(
+                    x: badgeCenter.x - gap * 0.5 - barW,
+                    y: badgeCenter.y - barH * 0.5,
+                    width: barW,
+                    height: barH
+                )
+                let rightBar = CGRect(
+                    x: badgeCenter.x + gap * 0.5,
+                    y: badgeCenter.y - barH * 0.5,
+                    width: barW,
+                    height: barH
+                )
+                ctx.addPath(CGPath(roundedRect: leftBar, cornerWidth: barW * 0.5, cornerHeight: barW * 0.5, transform: nil))
+                ctx.addPath(CGPath(roundedRect: rightBar, cornerWidth: barW * 0.5, cornerHeight: barW * 0.5, transform: nil))
+                ctx.fillPath()
+                ctx.restoreGState()
+            }
+
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = accessibilityDescription
+        return image
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

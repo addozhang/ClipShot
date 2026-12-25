@@ -79,7 +79,6 @@ final class PinWindowController {
         let contentView = PinContentView(
             image: NSImage.from(cgImage: cgImage),
             onZoom: { [weak self] delta in self?.adjustZoom(delta: delta) },
-            onOpacityChange: { [weak self] alpha in self?.panel.alphaValue = alpha },
             onCopy: { [weak self] in
                 guard let self else { return }
                 self.onCopy(self.cgImage, self.pngData)
@@ -98,12 +97,26 @@ final class PinWindowController {
     }
 
     func show() {
+        panel.alphaValue = 0
         panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.22
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+            panel.animator().alphaValue = 1
+        }
     }
 
     func close() {
-        panel.orderOut(nil)
-        onClose(id)
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.16
+            panel.animator().alphaValue = 0
+        }, completionHandler: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.panel.orderOut(nil)
+                self.onClose(self.id)
+            }
+        })
     }
 
     private func adjustZoom(delta: CGFloat) {
@@ -232,7 +245,6 @@ private final class PinInteractionNSView: NSView {
 private struct PinContentView: View {
     let image: NSImage
     let onZoom: (CGFloat) -> Void
-    let onOpacityChange: (CGFloat) -> Void
     let onCopy: () -> Void
     let onEdit: () -> Void
     let onClose: () -> Void
@@ -240,70 +252,228 @@ private struct PinContentView: View {
     @State private var isHovered = false
     @State private var opacity: Double = 1.0
     @State private var showOpacitySlider = false
+    @State private var showOpacityBadge = false
+    @State private var opacityHideTask: DispatchWorkItem?
+    @State private var didCopyFlash = false
+
+    private let imageCornerRadius: CGFloat = 10
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fill)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: imageCornerRadius, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: imageCornerRadius, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.16), lineWidth: 0.5)
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: imageCornerRadius, style: .continuous)
+                        .inset(by: 0.5)
+                        .strokeBorder(Color.white.opacity(isHovered ? 0.55 : 0.36), lineWidth: 0.9)
+                )
+                .opacity(opacity)
 
             ScrollCatcherView(
                 onScroll: onZoom,
                 onDoubleClick: onEdit,
-                onCopy: onCopy,
+                onCopy: handleCopyWithFeedback,
                 onClose: onClose
             )
 
+            // Centered transient opacity percentage badge when adjusting opacity
+            if showOpacityBadge {
+                HStack(spacing: 5) {
+                    Image(systemName: "circle.lefthalf.filled")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Text(verbatim: "\(Int(round(opacity * 100)))%")
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.primary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modifier(PinGlassCapsuleModifier())
+                .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .allowsHitTesting(false)
+            }
+
+            // Floating glass toolbar pill in top-right on hover
             if isHovered {
                 VStack(alignment: .trailing, spacing: 6) {
-                    HStack(spacing: 4) {
-                        pinButton(icon: "circle.lefthalf.filled", tooltip: L10n.opacity) {
-                            showOpacitySlider.toggle()
+                    HStack(spacing: 3) {
+                        PinToolbarButton(
+                            icon: "circle.lefthalf.filled",
+                            tooltip: L10n.opacity,
+                            isActive: showOpacitySlider
+                        ) {
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                                showOpacitySlider.toggle()
+                            }
                         }
-                        pinButton(icon: "doc.on.doc", tooltip: L10n.copy, action: onCopy)
-                        pinButton(icon: "pencil", tooltip: L10n.edit, action: onEdit)
-                        pinButton(icon: "xmark", tooltip: L10n.close, action: onClose)
+                        PinToolbarButton(
+                            icon: didCopyFlash ? "checkmark" : "doc.on.doc",
+                            tooltip: L10n.copy,
+                            activeTint: didCopyFlash ? .green : nil,
+                            action: handleCopyWithFeedback
+                        )
+                        PinToolbarButton(icon: "pencil", tooltip: L10n.edit, action: onEdit)
+                        PinToolbarButton(icon: "xmark", tooltip: L10n.close, destructiveHover: true, action: onClose)
                     }
-                    .padding(4)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 4)
+                    .modifier(PinGlassCapsuleModifier())
+                    .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
 
                     if showOpacitySlider {
-                        Slider(value: $opacity, in: 0.25...1.0)
-                            .frame(width: 110)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.ultraThinMaterial, in: Capsule())
-                            .onChange(of: opacity) { _, newValue in
-                                onOpacityChange(CGFloat(newValue))
-                            }
+                        HStack(spacing: 8) {
+                            Slider(value: $opacity, in: 0.25...1.0)
+                                .controlSize(.small)
+                                .frame(width: 98)
+                                .onChange(of: opacity) { _, _ in
+                                    flashOpacityBadge()
+                                }
+                            Text(verbatim: "\(Int(round(opacity * 100)))%")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.primary.opacity(0.88))
+                                .frame(width: 34, alignment: .trailing)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .modifier(PinGlassCapsuleModifier())
+                        .shadow(color: Color.black.opacity(0.20), radius: 8, y: 3)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                     }
+
+                    Spacer()
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(8)
-                .transition(.opacity)
+                .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
             }
         }
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.84)) {
                 isHovered = hovering
-                if !hovering { showOpacitySlider = false }
+                if !hovering {
+                    showOpacitySlider = false
+                }
             }
         }
     }
 
-    private func pinButton(icon: String, tooltip: String, action: @escaping () -> Void) -> some View {
+    private func handleCopyWithFeedback() {
+        onCopy()
+        withAnimation(.easeInOut(duration: 0.16)) {
+            didCopyFlash = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                didCopyFlash = false
+            }
+        }
+    }
+
+    private func flashOpacityBadge() {
+        opacityHideTask?.cancel()
+        withAnimation(.easeOut(duration: 0.14)) {
+            showOpacityBadge = true
+        }
+        let task = DispatchWorkItem {
+            withAnimation(.easeInOut(duration: 0.28)) {
+                showOpacityBadge = false
+            }
+        }
+        opacityHideTask = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: task)
+    }
+}
+
+private struct PinGlassCapsuleModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .glassEffect(.regular, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.52),
+                                    Color.white.opacity(0.16)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.8
+                        )
+                        .allowsHitTesting(false)
+                )
+        } else {
+            content
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.45),
+                                    Color.white.opacity(0.14)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.8
+                        )
+                        .allowsHitTesting(false)
+                )
+        }
+    }
+}
+
+private struct PinToolbarButton: View {
+    let icon: String
+    let tooltip: String
+    var isActive: Bool = false
+    var activeTint: Color? = nil
+    var destructiveHover: Bool = false
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 22, height: 22)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(foregroundColor)
+                .frame(width: 24, height: 24)
+                .background(backgroundColor, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(tooltip)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.12)) {
+                isHovered = hovering
+            }
+        }
+    }
+
+    private var foregroundColor: Color {
+        if let activeTint { return activeTint }
+        if isActive { return .accentColor }
+        if isHovered && destructiveHover { return .red }
+        return .primary.opacity(isHovered ? 1.0 : 0.88)
+    }
+
+    private var backgroundColor: Color {
+        if isActive { return Color.accentColor.opacity(0.18) }
+        if isHovered {
+            return destructiveHover ? Color.red.opacity(0.16) : Color.primary.opacity(0.14)
+        }
+        return .clear
     }
 }

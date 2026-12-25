@@ -149,6 +149,40 @@ final class AnnotationModelTests: XCTestCase {
         XCTAssertEqual(doc2.exportScale, .oneX)
         XCTAssertEqual(doc2.exportFormat, .jpeg)
     }
+
+    @MainActor
+    func testResetEditorDefaults() {
+        let suiteName = "com.clipshot.tests.reset-defaults.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(defaults: defaults)
+        settings.lastActiveTool = .spotlight
+        settings.lastActiveColor = .purple
+        settings.lastStrokeWidth = 12
+        settings.lastRedactionStyle = .solid
+        settings.lastRedactionIntensity = 0.9
+        settings.lastShapeFilled = true
+        settings.lastTextFontSize = 48
+        settings.lastTextHasBackground = false
+        settings.lastSpotlightDimOpacity = 0.8
+        settings.defaultExportScale = .oneX
+        settings.defaultExportFormat = .jpeg
+
+        settings.resetEditorDefaults()
+
+        XCTAssertEqual(settings.lastActiveTool, .arrow)
+        XCTAssertEqual(settings.lastActiveColor, .red)
+        XCTAssertEqual(settings.lastStrokeWidth, 5.0)
+        XCTAssertEqual(settings.lastRedactionStyle, .pixelate)
+        XCTAssertEqual(settings.lastRedactionIntensity, 0.55, accuracy: 0.001)
+        XCTAssertFalse(settings.lastShapeFilled)
+        XCTAssertEqual(settings.lastTextFontSize, 28.0)
+        XCTAssertTrue(settings.lastTextHasBackground)
+        XCTAssertEqual(settings.lastSpotlightDimOpacity, 0.6, accuracy: 0.001)
+        XCTAssertEqual(settings.defaultExportScale, .twoX)
+        XCTAssertEqual(settings.defaultExportFormat, .png)
+    }
 }
 
 private func makeSolidImage(width: Int, height: Int, color: (CGFloat, CGFloat, CGFloat, CGFloat)) -> CGImage {

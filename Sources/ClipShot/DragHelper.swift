@@ -48,6 +48,9 @@ final class DraggableImageNSView: NSView, NSDraggingSource {
 
     private var mouseDownPoint: NSPoint?
     private var didStartDrag = false
+    private var isHovered = false
+    private var isDraggingActive = false
+    private var trackingArea: NSTrackingArea?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -56,6 +59,31 @@ final class DraggableImageNSView: NSView, NSDraggingSource {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let existing = trackingArea {
+            removeTrackingArea(existing)
+        }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -80,6 +108,10 @@ final class DraggableImageNSView: NSView, NSDraggingSource {
             image.draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1.0)
         } else if let iconName = placeholderIcon,
                   let symbol = NSImage(systemSymbolName: iconName, accessibilityDescription: nil) {
+            if isHovered || isDraggingActive {
+                NSColor.labelColor.withAlphaComponent(isDraggingActive ? 0.14 : 0.08).setFill()
+                path.fill()
+            }
             let config = NSImage.SymbolConfiguration(pointSize: min(bounds.width, bounds.height) * 0.46, weight: .medium)
             let configured = symbol.withSymbolConfiguration(config) ?? symbol
             let symSize = configured.size
@@ -89,24 +121,44 @@ final class DraggableImageNSView: NSView, NSDraggingSource {
                 width: symSize.width,
                 height: symSize.height
             )
-            NSColor.labelColor.withAlphaComponent(0.85).setFill()
-            configured.draw(in: drawRect)
+            let tint = isHovered ? NSColor.labelColor : NSColor.labelColor.withAlphaComponent(0.82)
+            tint.setFill()
+            if let tinted = symbolTinted(configured, color: tint) {
+                tinted.draw(in: drawRect)
+            } else {
+                configured.draw(in: drawRect)
+            }
         }
 
         if showsBorder {
-            NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
+            NSColor.separatorColor.withAlphaComponent(isHovered ? 0.7 : 0.45).setStroke()
             path.lineWidth = 1
             path.stroke()
         }
     }
 
+    private func symbolTinted(_ image: NSImage, color: NSColor) -> NSImage? {
+        let copy = NSImage(size: image.size)
+        copy.lockFocus()
+        let rect = NSRect(origin: .zero, size: image.size)
+        image.draw(in: rect)
+        color.set()
+        rect.fill(using: .sourceAtop)
+        copy.unlockFocus()
+        return copy
+    }
+
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .openHand)
+        addCursorRect(bounds, cursor: isDraggingActive ? .closedHand : .openHand)
     }
 
     override func mouseDown(with event: NSEvent) {
         mouseDownPoint = convert(event.locationInWindow, from: nil)
         didStartDrag = false
+        isDraggingActive = true
+        window?.invalidateCursorRects(for: self)
+        NSCursor.closedHand.set()
+        needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -147,6 +199,15 @@ final class DraggableImageNSView: NSView, NSDraggingSource {
         }
         mouseDownPoint = nil
         didStartDrag = false
+        isDraggingActive = false
+        window?.invalidateCursorRects(for: self)
+        needsDisplay = true
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        isDraggingActive = false
+        window?.invalidateCursorRects(for: self)
+        needsDisplay = true
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {

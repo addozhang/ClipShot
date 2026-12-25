@@ -219,4 +219,18 @@ public final class AppSettings: ObservableObject {
         self.lastTextHasBackground = defaults.object(forKey: Keys.lastTextHasBackground) as? Bool ?? true
         self.lastSpotlightDimOpacity = defaults.object(forKey: Keys.lastSpotlightDimOpacity) as? Double ?? 0.6
     }
+
+    public func resetEditorDefaults() {
+        lastActiveTool = .arrow
+        lastActiveColor = .red
+        lastStrokeWidth = 5.0
+        lastRedactionStyle = .pixelate
+        lastRedactionIntensity = 0.55
+        lastShapeFilled = false
+        lastTextFontSize = 28.0
+        lastTextHasBackground = true
+        lastSpotlightDimOpacity = 0.6
+        defaultExportScale = .twoX
+        defaultExportFormat = .png
+    }
 }

@@ -153,4 +153,110 @@ public enum L10n {
             "ClipShot 不申请录屏或辅助功能权限，无需管理员密码即可在 ~/Applications 运行。配合系统截图（⌘⌃⇧4 或 ⌘⇧5 存至剪贴板）使用。"
         )
     }
+    public static var subtitleGeneral: String {
+        text("Startup behavior, version, and privacy guarantees.", "启动行为、版本信息与零权限说明。")
+    }
+    public static var subtitleMonitoring: String {
+        text("Choose how ClipShot detects new screenshots.", "配置 ClipShot 自动捕获新截图的触发方式。")
+    }
+    public static var subtitleOverlay: String {
+        text("Customize the floating Quick Access card.", "自定义截图后弹出的角落悬浮卡片。")
+    }
+    public static var subtitleEditor: String {
+        text("Default export format, scale, and remembered tool state.", "默认导出倍率、格式与编辑选项记忆。")
+    }
+    public static var subtitlePrivacy: String {
+        text("Control where recent captures are stored.", "控制最近截图的保留方式与缓存位置。")
+    }
+    public static var revealInFinder: String { text("Reveal in Finder", "在访达中显示") }
+    public static var resetEditorDefaults: String { text("Reset Remembered Options", "重置已记住的编辑选项") }
+    public static var rememberedOptionsNote: String {
+        text(
+            "ClipShot automatically remembers your last tool, color, stroke width, redaction style, text styling, and export settings across restarts.",
+            "ClipShot 会自动记住上次使用的工具、颜色、粗细、打码样式、文字样式与导出设置，重启后依然保留。"
+        )
+    }
+    public static var cacheLocationLabel: String { text("Cache Location", "缓存位置") }
+    public static var versionLabel: String { text("Version", "版本") }
+    public static var overlayCornerHelp: String {
+        text("Choose which screen corner new screenshots appear in.", "选择新截图悬浮卡片在屏幕哪个角落弹出。")
+    }
+    public static var appHeroSubtitle: String {
+        text("Zero-permission screenshot editor for macOS", "零权限原生 macOS 截图编辑器")
+    }
+    public static var sectionStartup: String { text("Startup", "启动") }
+    public static var sectionClipboard: String { text("Clipboard", "剪贴板") }
+    public static var sectionFolderWatch: String { text("Screenshot Folder", "截图文件夹") }
+    public static var sectionBehavior: String { text("Behavior", "行为") }
+    public static var sectionExport: String { text("Export", "导出") }
+    public static var sectionRememberedState: String { text("Remembered Tool State", "编辑选项记忆") }
+    public static var sectionStorage: String { text("Storage", "存储") }
+    public static var badgeZeroPermissions: String { text("Zero Permissions", "零隐私权限") }
+    public static var sidebarGeneral: String { text("General", "通用") }
+    public static var sidebarMonitoring: String { text("Monitoring", "监听触发") }
+    public static var sidebarOverlay: String { text("Overlay", "悬浮卡片") }
+    public static var sidebarEditor: String { text("Editor", "编辑与导出") }
+    public static var sidebarShortcuts: String { text("Shortcuts", "快捷键") }
+    public static var sidebarPrivacy: String { text("Privacy", "隐私与历史") }
+    public static var sectionShortcuts: String { text("Keyboard Shortcuts", "快捷键速查") }
+    public static var subtitleShortcuts: String {
+        text("Master annotation tools, canvas navigation, and pin gestures.", "掌握标注工具、画布导航与置顶窗口快捷操作。")
+    }
+    public static var resetDoneHint: String { text("Defaults restored", "已恢复默认") }
+
+    // MARK: - Monitoring Filter Chips & Status
+    public static var monitoringActiveStatus: String { text("Monitoring", "监听中") }
+    public static var filterExamplesLabel: String { text("Smart filter rules", "过滤规则示例") }
+    public static var chipScreenshotTrigger: String { text("⌘⌃⇧4 Screenshot", "⌘⌃⇧4 系统截图") }
+    public static var chipWebImageSkipped: String { text("Web Image", "网页图片") }
+    public static var chipFinderFileSkipped: String { text("Finder File", "访达文件") }
+    public static var quickCaptureHint: String { text("Quick capture to clipboard:", "系统截图至剪贴板：") }
+    public static var areaToClipboard: String { text("Area → Clipboard", "选区截图至剪贴板") }
+    public static var screenToClipboard: String { text("Screen → Clipboard", "全屏截图至剪贴板") }
+    public static var screenshotPanel: String { text("Screenshot Panel", "截图控制面板") }
+
+    // MARK: - Overlay Preview
+    public static var selectedCornerLabel: String { text("Selected:", "当前位置：") }
+    public static var previewOverlay: String { text("Preview Overlay", "预览悬浮卡片") }
+    public static var previewOverlayHelp: String {
+        text("Pop a sample Quick Access card in the chosen corner.", "在当前选定角落立即弹出示例悬浮卡片。")
+    }
+    public static var pausedOnHoverHint: String {
+        text("Hover pauses the countdown automatically.", "鼠标悬停时自动暂停倒计时。")
+    }
+    public static var previewBadge: String { text("PREVIEW", "预览") }
+
+    // MARK: - Shortcuts Sheet
+    public static var shortcutsToolsSection: String { text("Annotation Tools", "标注工具") }
+    public static var shortcutsEditingSection: String { text("Editing & Export", "编辑与导出") }
+    public static var shortcutsCanvasSection: String { text("Canvas Navigation", "画布操作") }
+    public static var shortcutsPinSystemSection: String { text("Pin Window & macOS", "置顶与系统截图") }
+    public static var shortcutCopyExport: String { text("Copy (or Close)", "复制（可自动关闭）") }
+    public static var shortcutSaveFile: String { text("Save to File", "保存为文件") }
+    public static var shortcutUndoAction: String { text("Undo", "撤销") }
+    public static var shortcutRedoAction: String { text("Redo", "重做") }
+    public static var shortcutDeleteItem: String { text("Delete Selection", "删除选中标注") }
+    public static var shortcutApplyCrop: String { text("Apply Crop", "应用裁切") }
+    public static var shortcutCancelEsc: String { text("Cancel / Close Pin", "取消 / 关闭置顶") }
+    public static var shortcutNudge1: String { text("Nudge 1px", "微调 1px") }
+    public static var shortcutNudge10: String { text("Nudge 10px", "快移 10px") }
+    public static var shortcutZoom: String { text("Zoom Canvas", "缩放画布") }
+    public static var shortcutPan: String { text("Pan Canvas", "平移画布") }
+    public static var shortcutPinResize: String { text("Resize Pin", "滚轮缩放置顶") }
+    public static var shortcutPinEdit: String { text("Edit Pin", "双击编辑置顶") }
+    public static var shortcutShortSelect: String { text("Select", "选择") }
+    public static var shortcutShortArrow: String { text("Arrow", "箭头") }
+    public static var shortcutShortRect: String { text("Rectangle", "矩形") }
+    public static var shortcutShortEllipse: String { text("Ellipse", "椭圆") }
+    public static var shortcutShortLine: String { text("Line", "直线") }
+    public static var shortcutShortPen: String { text("Pen", "画笔") }
+    public static var shortcutShortHighlighter: String { text("Highlighter", "荧光笔") }
+    public static var shortcutShortText: String { text("Text", "文字") }
+    public static var shortcutShortRedact: String { text("Redact", "打码") }
+    public static var shortcutShortStep: String { text("Step", "序号") }
+    public static var shortcutShortSpotlight: String { text("Spotlight", "聚光灯") }
+    public static var shortcutShortCrop: String { text("Crop", "裁切") }
+    public static var privacySummaryNote: String {
+        text("100% local · Zero telemetry · No Screen Recording or Accessibility permissions.", "完全本地运行 · 零数据上传 · 不申请录屏或辅助功能权限。")
+    }
 }

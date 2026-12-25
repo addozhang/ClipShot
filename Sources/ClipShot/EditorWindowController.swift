@@ -4,12 +4,36 @@ import UniformTypeIdentifiers
 import ClipShotCore
 
 @MainActor
+final class EditorUIState: ObservableObject {
+    @Published var showCopiedToast: Bool = false
+    @Published var toolbarHeight: CGFloat = 46
+    @Published var trafficLightLeadingInset: CGFloat = 80
+
+    private var hideToastWorkItem: DispatchWorkItem?
+
+    func triggerCopiedToast() {
+        hideToastWorkItem?.cancel()
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+            showCopiedToast = true
+        }
+        let work = DispatchWorkItem { [weak self] in
+            withAnimation(.easeOut(duration: 0.22)) {
+                self?.showCopiedToast = false
+            }
+        }
+        hideToastWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.45, execute: work)
+    }
+}
+
+@MainActor
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
     let editorDocument: EditorDocument
     private let settings: AppSettings
     private let clipboardMonitor: ClipboardMonitor
     private let onPinImage: (CGImage, Data) -> Void
     private let onCloseCallback: (UUID?, EditorWindowController) -> Void
+    private let uiState = EditorUIState()
 
     init(
         document: EditorDocument,
@@ -25,18 +49,25 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         self.onCloseCallback = onClose
 
         let screenFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let idealW = max(920, min(screenFrame.width * 0.82, CGFloat(document.originalImage.width) * 0.65 + 160))
-        let idealH = max(580, min(screenFrame.height * 0.82, CGFloat(document.originalImage.height) * 0.65 + 180))
+        let idealW = max(1060, min(screenFrame.width * 0.86, CGFloat(document.originalImage.width) * 0.72 + 180))
+        let idealH = max(640, min(screenFrame.height * 0.86, CGFloat(document.originalImage.height) * 0.72 + 190))
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: idealW, height: idealH),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = L10n.editorTitle
+        window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.minSize = NSSize(width: 820, height: 500)
+        window.titlebarSeparatorStyle = .none
+        window.isMovableByWindowBackground = false
+        let toolbar = NSToolbar(identifier: "ClipShotEditorToolbar")
+        toolbar.showsBaselineSeparator = false
+        window.toolbar = toolbar
+        window.toolbarStyle = .unifiedCompact
+        window.minSize = NSSize(width: 960, height: 540)
         window.isReleasedWhenClosed = false
         window.center()
 
@@ -45,12 +76,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
         let rootView = EditorView(
             document: document,
+            uiState: uiState,
             onCopy: { [weak self] in self?.handleCopy() },
             onSave: { [weak self] in self?.handleSave() },
             onPin: { [weak self] in self?.handlePin() },
             onClose: { [weak self] in self?.closeEditor() }
         )
         window.contentView = NSHostingView(rootView: rootView)
+        syncTitlebarMetrics()
     }
 
     required init?(coder: NSCoder) {
@@ -60,6 +93,32 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     func present() {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        syncTitlebarMetrics()
+        DispatchQueue.main.async { [weak self] in
+            self?.syncTitlebarMetrics()
+        }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        syncTitlebarMetrics()
+    }
+
+    private func syncTitlebarMetrics() {
+        guard let window else { return }
+        if let closeButton = window.standardWindowButton(.closeButton),
+           let zoomButton = window.standardWindowButton(.zoomButton) {
+            let closeInWindow = closeButton.convert(closeButton.bounds, to: nil)
+            let zoomInWindow = zoomButton.convert(zoomButton.bounds, to: nil)
+            let topToCenter = window.frame.height - closeInWindow.midY
+            let measuredHeight = max(40, min(56, round(topToCenter * 2)))
+            let measuredLeading = max(76, ceil(zoomInWindow.maxX + 14))
+            if abs(uiState.toolbarHeight - measuredHeight) > 0.5 {
+                uiState.toolbarHeight = measuredHeight
+            }
+            if abs(uiState.trafficLightLeadingInset - measuredLeading) > 0.5 {
+                uiState.trafficLightLeadingInset = measuredLeading
+            }
+        }
     }
 
     private func handleCopy() {
@@ -71,6 +130,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         )
         if settings.closeEditorAfterCopy {
             closeEditor(dismissOverlay: true)
+        } else {
+            uiState.triggerCopiedToast()
         }
     }
 

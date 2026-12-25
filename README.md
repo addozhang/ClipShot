@@ -15,13 +15,19 @@ Keep using macOS's built-in screenshots (`⌘⌃⇧4` or `⌘⇧5` → Clipboard
 
 ## Preview
 
-### Editor Window
+### Editor (macOS 26 Tahoe Liquid Glass UI)
 
 ![ClipShot Editor](docs/images/editor-preview.png)
 
 ### Annotation & Redaction Showcase
 
 ![ClipShot Annotations Showcase](docs/images/annotations-showcase.png)
+
+### Preferences (Sidebar & Interactive Corner Picker)
+
+| General | Overlay Corner Picker |
+| :---: | :---: |
+| ![ClipShot Preferences General](docs/images/preferences-preview.png) | ![ClipShot Preferences Overlay](docs/images/preferences-overlay.png) |
 
 ---
 
@@ -30,17 +36,19 @@ Keep using macOS's built-in screenshots (`⌘⌃⇧4` or `⌘⇧5` → Clipboard
 On locked-down corporate Macs without admin privileges, third-party screenshot tools cannot be granted Screen Recording permission. ClipShot cleanly decouples **capture** (handled natively by macOS) from **editing** (handled locally by ClipShot).
 
 - **Zero Privacy Permissions**: Never imports or calls `ScreenCaptureKit`, `CGWindowListCreateImage`, `CGEvent.tapCreate`, or `AXIsProcessTrusted`. Installs directly to `~/Applications` without admin rights.
-- **Smart Clipboard Monitoring**: Accepts pure macOS screenshots (`PNG`/`TIFF`), while automatically filtering out text, Finder file copies (`public.file-url`), web-copied images (`public.html`/`public.url`, optional toggle), transient pasteboard items, and ClipShot's own copies.
+- **Refined macOS 26 Tahoe Design**: Native Liquid Glass translucent chrome (`#available(macOS 26.0, *)` `.glassEffect` with graceful `.ultraThinMaterial` fallback on macOS 14–15), bespoke midnight-glass squircle app icon, and matching custom menu bar template glyph (active & paused states).
+- **Smart Clipboard Monitoring**: Accepts pure macOS screenshots (`PNG`/`TIFF`), while automatically filtering out text, Finder file copies (`public.file-url`), web-copied images (`public.html`/`public.url`, optional toggle), transient pasteboard items, and ClipShot's own copies. Visual filter chips in Preferences clearly show active rules.
 - **Optional Folder Watcher**: Can also watch a dedicated screenshot folder (e.g., `~/Pictures/Screenshots`) via `DispatchSource`.
-- **Quick Access Overlay**: Non-activating, stackable frosted-glass corner cards with hover-to-pause auto-dismiss, drag-out sharing (`public.file-url` + `public.png` for Slack, WeChat, Feishu, Notion, Chrome, and Finder), and quick Edit / Save / Pin / Close buttons.
-- **Pin Reference Windows**: Borderless always-on-top windows with scroll-wheel zoom (25%–400%), opacity slider, double-click to edit, context menu, and `Esc` to close.
+- **Quick Access Overlay**: Non-activating, stackable frosted-glass corner cards (`16:10`-friendly aspect ratio) with bottom-edge auto-dismiss countdown progress hairline (pauses on hover), drag-out sharing (`public.file-url` + `public.png` for Slack, WeChat, Feishu, Notion, Chrome, and Finder), and quick Edit / Save / Pin / Close buttons.
+- **Pin Reference Windows**: Borderless always-on-top windows with scroll-wheel zoom (25%–400%), floating glass hover toolbar, opacity slider with transient `%` badge, copy feedback checkmark, double-click to edit, context menu, and `Esc` to close.
 - **Full Vector Annotation Editor**:
-  - Select/move/resize, Arrow, Rectangle (hollow/filled), Ellipse (hollow/filled), Line, smooth Pen, multiply-blended Highlighter, inline Text (with optional pill background), Redaction (Pixelate / Gaussian Blur / Solid), Step Counter badges (`1, 2, 3…`), even-odd Spotlight dimming, and Crop with rule-of-thirds overlay.
-  - Full snapshot Undo/Redo (`⌘Z` / `⌘⇧Z`).
-  - **Persistent Editing Preferences**: Automatically remembers your last-used tool (excluding temporary Crop), color, stroke width, redaction style & intensity, fill toggle, text size & background, spotlight dim opacity, export scale (`1x`/`2x`), and format (`PNG`/`JPG`) across windows and app restarts. Selecting an existing annotation temporarily reflects its attributes without overwriting your saved defaults.
+  - Unified transparent toolbar + **floating glass contextual inspector pill** (hover-scaling swatches, visual stroke thickness bars, redaction style/intensity, fill, text size/background, step counter reset, crop controls) + **floating bottom-right zoom pill**.
+  - Select/move/resize with live hover outlines & resize cursors, Arrow, Rectangle (hollow/filled), Ellipse (hollow/filled), Line, smooth Pen, multiply-blended Highlighter, inline Text (accurate `NSAttributedString` bounds), Redaction (Pixelate / Gaussian Blur / Solid), Step Counter badges (`1, 2, 3…`), even-odd Spotlight dimming, and Crop with rule-of-thirds overlay.
+  - Smooth canvas navigation: pinch-to-zoom, `⌘`+scroll anchored at cursor, `Space`+drag pan, arrow-key nudging (`1px` / `10px`), transparency checkerboard for transparent PNGs, and full snapshot Undo/Redo (`⌘Z` / `⌘⇧Z`).
+  - **Persistent Editing Preferences**: Automatically remembers your last-used tool (excluding temporary Crop), color, stroke width, redaction style & intensity, fill toggle, text size & background, spotlight dim opacity, export scale (`1x`/`2x`), and format (`PNG`/`JPG`) across windows and app restarts, with a one-click **Reset Remembered Options** button. Selecting an existing annotation temporarily reflects its attributes without overwriting saved defaults.
   - **Retina Export Control**: Toggle `1x` (72 DPI) / `2x` (144 DPI) and `PNG` / `JPG` with a live pixel readout.
-  - **Zero-Friction Completion**: Press `⌘C` or `⌘↵` to copy the rendered image, close the editor, and dismiss the matching overlay card.
-- **Privacy-First History**: Keeps the last 20 captures in memory by default (cleared on quit). Optionally toggle disk caching (`~/Library/Caches/com.clipshot.app/history/`) and clear history anytime.
+  - **Zero-Friction Completion**: Press `⌘C` or `⌘↵` to copy the rendered image, close the editor, and dismiss the matching overlay card (or show a subtle `"Copied"` HUD toast when close-on-copy is disabled).
+- **Modern Sidebar Preferences**: 6-tab translucent sidebar (`General`, `Monitoring`, `Overlay`, `Editor`, `Shortcuts`, `Privacy`) featuring an interactive miniature macOS **Screen Corner Picker** with live **Preview Overlay** button, a visual **Keyboard Shortcuts** cheat sheet, and privacy-first memory history (last 20 captures wiped on quit by default, with optional disk caching in `~/Library/Caches/com.clipshot.app/history/`).
 - **Automatic Bilingual UI**: Follows system language (English / 简体中文).
 
 ---
@@ -61,10 +69,13 @@ On locked-down corporate Macs without admin privileges, third-party screenshot t
 | `N` | Step Counter Badge (`1, 2, 3…`) |
 | `S` | Spotlight |
 | `C` | Crop (`Return` to apply, `Esc` to cancel) |
+| `↑ ↓ ← →` / `⇧+Arrow` | Nudge selected annotation (`1px` / `10px`) |
+| `Space+Drag` | Pan canvas when zoomed in |
+| `⌘+Scroll` / Pinch | Zoom canvas anchored at cursor |
+| `⌘+` / `⌘-` / `⌘0` / `⌘1` | Zoom In / Out / Fit / Actual Size (100%) |
 | `⌘Z` / `⌘⇧Z` | Undo / Redo |
 | `⌘C` / `⌘↵` | Copy & close editor |
 | `⌘S` | Save image to file |
-| `⌘+` / `⌘-` / `⌘0` | Zoom In / Out / Fit |
 | `Delete` | Delete selected annotation |
 | `Esc` | Cancel crop / Deselect / Close editor or Pin window |
 
@@ -74,7 +85,7 @@ On locked-down corporate Macs without admin privileges, third-party screenshot t
 
 ## Requirements
 
-- macOS 14.0 (Sonoma) or later
+- macOS 14.0 (Sonoma) or later (with native Liquid Glass enhancements on macOS 26 Tahoe)
 - Apple Silicon (`arm64`)
 - Xcode or Command Line Tools (to build from source)
 
@@ -113,7 +124,7 @@ Sources/
 Tests/
   ClipShotCoreTests/     # Unit & visual rendering tests (filtering, geometry, CoreImage/CG, persistence)
 scripts/
-  generate-icon.swift    # Procedural macOS squircle icon generator
+  generate-icon.swift    # Procedural macOS 26 glass squircle icon generator
   build-app.sh           # Release build, icon generation, .app bundling, ad-hoc signing & install
 ```
 

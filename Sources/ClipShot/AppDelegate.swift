@@ -23,6 +23,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboardMonitor.start()
         folderWatcher.configure(enabled: settings.isFolderWatchEnabled, folderPath: settings.watchedFolderPath)
         statusBarController.updateStatusIcon()
+
+        if CommandLine.arguments.contains("--open-preferences") {
+            let tabArg = CommandLine.arguments.first { $0.hasPrefix("--preferences-tab=") }
+            let tabName = tabArg?.replacingOccurrences(of: "--preferences-tab=", with: "").lowercased()
+            let initialTab = tabName.flatMap { PreferencesTab(rawValue: $0) }
+            openPreferences(tab: initialTab)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -186,10 +193,125 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func openPreferences() {
+    private func openPreferences(tab: PreferencesTab? = nil) {
         if preferencesController == nil {
-            preferencesController = PreferencesWindowController(settings: settings, historyStore: historyStore)
+            preferencesController = PreferencesWindowController(
+                settings: settings,
+                historyStore: historyStore,
+                onPreviewOverlay: { [weak self] in
+                    self?.showPreviewOverlay()
+                }
+            )
+        }
+        if let tab {
+            preferencesController?.selectTab(tab)
         }
         preferencesController?.present()
+    }
+
+    private func showPreviewOverlay() {
+        guard let sampleItem = makeSamplePreviewCapture() else { return }
+        overlayManager.show(capture: sampleItem, isPreview: true)
+    }
+
+    private func makeSamplePreviewCapture() -> CaptureItem? {
+        let width = 640
+        let height = 400
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+
+        // Rich macOS 26 Tahoe gradient wallpaper backdrop
+        let bgColors = [
+            CGColor(red: 0.14, green: 0.30, blue: 0.62, alpha: 1.0),
+            CGColor(red: 0.36, green: 0.24, blue: 0.64, alpha: 1.0),
+            CGColor(red: 0.10, green: 0.56, blue: 0.68, alpha: 1.0)
+        ] as CFArray
+        if let gradient = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0.0, 0.55, 1.0]) {
+            ctx.drawLinearGradient(
+                gradient,
+                start: CGPoint(x: 0, y: height),
+                end: CGPoint(x: width, y: 0),
+                options: []
+            )
+        }
+
+        // Soft glowing orb accent
+        let glowColors = [
+            CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.28),
+            CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.0)
+        ] as CFArray
+        if let glow = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 1.0]) {
+            ctx.drawRadialGradient(
+                glow,
+                startCenter: CGPoint(x: 470, y: 310),
+                startRadius: 10,
+                endCenter: CGPoint(x: 470, y: 310),
+                endRadius: 240,
+                options: []
+            )
+        }
+
+        // Crisp sample frosted card inside screenshot
+        let cardRect = CGRect(x: 92, y: 76, width: 456, height: 248)
+        let cardPath = CGPath(roundedRect: cardRect, cornerWidth: 22, cornerHeight: 22, transform: nil)
+        ctx.addPath(cardPath)
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.18))
+        ctx.fillPath()
+        ctx.addPath(cardPath)
+        ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.45))
+        ctx.setLineWidth(2)
+        ctx.strokePath()
+
+        // Miniature window traffic lights
+        let dots: [(CGFloat, CGColor)] = [
+            (126, CGColor(red: 1.0, green: 0.37, blue: 0.34, alpha: 1.0)),
+            (148, CGColor(red: 1.0, green: 0.74, blue: 0.18, alpha: 1.0)),
+            (170, CGColor(red: 0.15, green: 0.79, blue: 0.25, alpha: 1.0))
+        ]
+        for (cx, color) in dots {
+            ctx.setFillColor(color)
+            ctx.fillEllipse(in: CGRect(x: cx - 7, y: 288 - 7, width: 14, height: 14))
+        }
+
+        // Sample UI skeleton bars
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.72))
+        ctx.addPath(CGPath(roundedRect: CGRect(x: 126, y: 228, width: 196, height: 16), cornerWidth: 8, cornerHeight: 8, transform: nil))
+        ctx.fillPath()
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.36))
+        ctx.addPath(CGPath(roundedRect: CGRect(x: 126, y: 196, width: 290, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil))
+        ctx.fillPath()
+        ctx.addPath(CGPath(roundedRect: CGRect(x: 126, y: 170, width: 220, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil))
+        ctx.fillPath()
+
+        // Sample vector highlight rectangle + step badge
+        let highlightRect = CGRect(x: 120, y: 108, width: 164, height: 42)
+        let highlightPath = CGPath(roundedRect: highlightRect, cornerWidth: 10, cornerHeight: 10, transform: nil)
+        ctx.addPath(highlightPath)
+        ctx.setFillColor(CGColor(red: 1.0, green: 0.27, blue: 0.27, alpha: 0.18))
+        ctx.fillPath()
+        ctx.addPath(highlightPath)
+        ctx.setStrokeColor(CGColor(red: 1.0, green: 0.27, blue: 0.27, alpha: 0.95))
+        ctx.setLineWidth(4)
+        ctx.strokePath()
+
+        // Step badge circle
+        ctx.setFillColor(CGColor(red: 1.0, green: 0.27, blue: 0.27, alpha: 1.0))
+        ctx.fillEllipse(in: CGRect(x: 344, y: 109, width: 40, height: 40))
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.95))
+        ctx.addPath(CGPath(roundedRect: CGRect(x: 400, y: 120, width: 108, height: 18), cornerWidth: 9, cornerHeight: 9, transform: nil))
+        ctx.fillPath()
+
+        guard let cgImage = ctx.makeImage() else { return nil }
+        return CaptureItem.make(from: cgImage, source: .clipboard, backingScale: 2.0)
     }
 }

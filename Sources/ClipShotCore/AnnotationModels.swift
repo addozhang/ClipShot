@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import AppKit
 
 // MARK: - Tools & Styles
 
@@ -196,25 +197,24 @@ public struct AnnotationItem: Identifiable, Codable, Equatable, Sendable {
     }
 
     public static func estimatedTextSize(content: String, fontSize: CGFloat, hasBackground: Bool) -> CGSize {
-        let lines = content.isEmpty ? [" "] : content.components(separatedBy: .newlines)
-        var maxLineWidth: CGFloat = 0
-        for line in lines {
-            var width: CGFloat = 0
-            for scalar in line.unicodeScalars {
-                if scalar.value > 0x2E80 {
-                    width += fontSize * 1.02
-                } else {
-                    width += fontSize * 0.58
-                }
-            }
-            maxLineWidth = max(maxLineWidth, width)
-        }
-        let lineHeight = fontSize * 1.28
-        let padX: CGFloat = hasBackground ? fontSize * 0.5 : fontSize * 0.15
-        let padY: CGFloat = hasBackground ? fontSize * 0.28 : fontSize * 0.1
+        let measureString = content.isEmpty ? " " : content
+        let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = fontSize * 0.1
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .paragraphStyle: paragraph
+        ]
+        let attrString = NSAttributedString(string: measureString, attributes: attributes)
+        let measured = attrString.boundingRect(
+            with: CGSize(width: 4000, height: 4000),
+            options: [.usesLineFragmentOrigin, .usesFontLeading]
+        )
+        let padX: CGFloat = hasBackground ? fontSize * 0.45 : 0
+        let padY: CGFloat = hasBackground ? fontSize * 0.24 : 0
         return CGSize(
-            width: max(maxLineWidth + padX * 2, fontSize * 1.5),
-            height: max(CGFloat(lines.count) * lineHeight + padY * 2, fontSize * 1.4)
+            width: max(ceil(measured.width) + padX * 2, hasBackground ? fontSize * 0.9 : 4),
+            height: max(ceil(measured.height) + padY * 2, ceil(fontSize * 1.2))
         )
     }
 
