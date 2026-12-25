@@ -552,30 +552,38 @@ struct EditorView: View {
 
 private struct TahoeGlassCapsuleModifier: ViewModifier {
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content
                 .glassEffect(.regular, in: Capsule())
         } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.45),
-                                    Color.white.opacity(0.14),
-                                    Color.black.opacity(0.08)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 0.75
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.16), radius: 14, x: 0, y: 6)
-                .shadow(color: Color.black.opacity(0.06), radius: 2, x: 0, y: 1)
+            fallbackBody(content: content)
         }
+        #else
+        fallbackBody(content: content)
+        #endif
+    }
+
+    private func fallbackBody(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.45),
+                                Color.white.opacity(0.14),
+                                Color.black.opacity(0.08)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.75
+                    )
+            )
+            .shadow(color: Color.black.opacity(0.16), radius: 14, x: 0, y: 6)
+            .shadow(color: Color.black.opacity(0.06), radius: 2, x: 0, y: 1)
     }
 }
 

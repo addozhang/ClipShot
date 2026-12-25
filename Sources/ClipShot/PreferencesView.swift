@@ -177,24 +177,32 @@ private struct TahoeGlassPillModifier: ViewModifier {
     var tint: Color? = nil
 
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content
                 .glassEffect(tint.map { .regular.tint($0.opacity(0.18)) } ?? .regular, in: Capsule())
         } else {
-            content
-                .background {
-                    ZStack {
-                        Capsule().fill(.ultraThinMaterial)
-                        if let tint {
-                            Capsule().fill(tint.opacity(0.12))
-                        }
+            fallbackBody(content: content)
+        }
+        #else
+        fallbackBody(content: content)
+        #endif
+    }
+
+    private func fallbackBody(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    Capsule().fill(.ultraThinMaterial)
+                    if let tint {
+                        Capsule().fill(tint.opacity(0.12))
                     }
                 }
-                .overlay(
-                    Capsule()
-                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.7)
-                )
-        }
+            }
+            .overlay(
+                Capsule()
+                    .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.7)
+            )
     }
 }
 

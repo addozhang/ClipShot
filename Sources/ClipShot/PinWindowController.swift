@@ -394,6 +394,7 @@ private struct PinContentView: View {
 
 private struct PinGlassCapsuleModifier: ViewModifier {
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content
                 .glassEffect(.regular, in: Capsule())
@@ -413,24 +414,31 @@ private struct PinGlassCapsuleModifier: ViewModifier {
                         .allowsHitTesting(false)
                 )
         } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.45),
-                                    Color.white.opacity(0.14)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.8
-                        )
-                        .allowsHitTesting(false)
-                )
+            fallbackBody(content: content)
         }
+        #else
+        fallbackBody(content: content)
+        #endif
+    }
+
+    private func fallbackBody(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.45),
+                                Color.white.opacity(0.14)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.8
+                    )
+                    .allowsHitTesting(false)
+            )
     }
 }
 

@@ -495,6 +495,7 @@ private struct OverlayGlassSurfaceModifier: ViewModifier {
         let adaptiveBaseTint = colorScheme == .dark
             ? Color(red: 0.14, green: 0.15, blue: 0.18).opacity(isHovered ? 0.50 : 0.42)
             : Color.white.opacity(isHovered ? 0.48 : 0.38)
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content
                 .background(adaptiveBaseTint, in: shape)
@@ -530,25 +531,32 @@ private struct OverlayGlassSurfaceModifier: ViewModifier {
                         .allowsHitTesting(false)
                 )
         } else {
-            content
-                .background(adaptiveBaseTint, in: shape)
-                .background(.ultraThinMaterial, in: shape)
-                .overlay(
-                    shape
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(isHovered ? 0.55 : 0.36),
-                                    Color.white.opacity(isHovered ? 0.20 : 0.12)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.9
-                        )
-                        .allowsHitTesting(false)
-                )
+            fallbackBody(content: content, shape: shape, adaptiveBaseTint: adaptiveBaseTint)
         }
+        #else
+        fallbackBody(content: content, shape: shape, adaptiveBaseTint: adaptiveBaseTint)
+        #endif
+    }
+
+    private func fallbackBody(content: Content, shape: RoundedRectangle, adaptiveBaseTint: Color) -> some View {
+        content
+            .background(adaptiveBaseTint, in: shape)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(
+                shape
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(isHovered ? 0.55 : 0.36),
+                                Color.white.opacity(isHovered ? 0.20 : 0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
+                    .allowsHitTesting(false)
+            )
     }
 }
 
