@@ -6,12 +6,13 @@ import ClipShotCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
+    private let updater = AppUpdater()
     private lazy var historyStore = HistoryStore(maxItems: 20, persistToDisk: settings.persistHistoryToDisk)
     private lazy var clipboardMonitor = ClipboardMonitor(settings: settings)
     private let folderWatcher = FolderWatcher()
     private lazy var overlayManager = OverlayManager(settings: settings)
     private let pinManager = PinWindowManager()
-    private lazy var statusBarController = StatusBarController(settings: settings, historyStore: historyStore)
+    private lazy var statusBarController = StatusBarController(settings: settings, historyStore: historyStore, updater: updater)
 
     private var editorControllers: [EditorWindowController] = []
     private var preferencesController: PreferencesWindowController?
@@ -198,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             preferencesController = PreferencesWindowController(
                 settings: settings,
                 historyStore: historyStore,
+                updater: updater,
                 onPreviewOverlay: { [weak self] in
                     self?.showPreviewOverlay()
                 }

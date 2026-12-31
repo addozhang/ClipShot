@@ -259,4 +259,15 @@ public enum L10n {
     public static var privacySummaryNote: String {
         text("100% local · Zero telemetry · No Screen Recording or Accessibility permissions.", "完全本地运行 · 零数据上传 · 不申请录屏或辅助功能权限。")
     }
+
+    // MARK: - Software Updates (Sparkle)
+    public static var sectionUpdates: String { text("Software Updates", "软件更新") }
+    public static var autoCheckUpdates: String { text("Automatically check for updates", "自动检查更新") }
+    public static var autoCheckUpdatesHelp: String {
+        text(
+            "Checks solocraft.app in the background and asks before downloading.",
+            "在后台静默检查 solocraft.app 新版本，下载安装前会先询问。"
+        )
+    }
+    public static var checkForUpdates: String { text("Check for Updates…", "检查更新…") }
 }

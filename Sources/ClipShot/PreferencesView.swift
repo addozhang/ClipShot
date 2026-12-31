@@ -246,6 +246,7 @@ private struct KeycapBadge: View {
 struct PreferencesView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var historyStore: HistoryStore
+    @ObservedObject var updater: AppUpdater
     @ObservedObject var navModel: PreferencesNavigationModel
     let onPreviewOverlay: () -> Void
 
@@ -467,6 +468,40 @@ struct PreferencesView: View {
                     Text(launchAtLoginError)
                         .font(.caption)
                         .foregroundStyle(.red)
+                }
+            }
+
+            TahoeCard(title: L10n.sectionUpdates) {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(L10n.autoCheckUpdates, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 13))
+                        Text(L10n.autoCheckUpdatesHelp)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $updater.automaticallyChecksForUpdates)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+
+                Divider().opacity(0.45)
+
+                HStack {
+                    Text(verbatim: "\(L10n.versionLabel) \(appVersion)")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        updater.checkForUpdates()
+                    } label: {
+                        Label(L10n.checkForUpdates, systemImage: "arrow.down.circle")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .controlSize(.small)
+                    .disabled(!updater.canCheckForUpdates)
                 }
             }
 
@@ -1276,7 +1311,12 @@ private struct SidebarTabRow: View {
 final class PreferencesWindowController: NSWindowController {
     private let navModel = PreferencesNavigationModel()
 
-    init(settings: AppSettings, historyStore: HistoryStore, onPreviewOverlay: @escaping () -> Void) {
+    init(
+        settings: AppSettings,
+        historyStore: HistoryStore,
+        updater: AppUpdater,
+        onPreviewOverlay: @escaping () -> Void
+    ) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 780, height: 564),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
@@ -1295,6 +1335,7 @@ final class PreferencesWindowController: NSWindowController {
             rootView: PreferencesView(
                 settings: settings,
                 historyStore: historyStore,
+                updater: updater,
                 navModel: navModel,
                 onPreviewOverlay: onPreviewOverlay
             )

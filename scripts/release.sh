@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# SoloCraft macOS Release & Notarization Script for ClipShot
+# SoloCraft macOS Release, Notarization, Homebrew Sync & Sparkle Appcast Script for ClipShot
 #
 # Usage:
-#   1. Ensure your "Developer ID Application" certificate is installed in Keychain.
-#   2. Store your notarization credentials once in Keychain:
-#      xcrun notarytool store-credentials "solocraft-notary" \
-#        --apple-id "YOUR_APPLE_ID_EMAIL" \
-#        --team-id "YOUR_TEAM_ID" \
-#        --password "YOUR_APP_SPECIFIC_PASSWORD"
-#   3. Run:
-#      ./scripts/release.sh
+#   ./scripts/release.sh
 #
-# Without a Developer ID certificate the script still produces ad-hoc
-# artifacts (Gatekeeper requires one-time approval via xattr / Open Anyway).
+# Optional env overrides:
+#   VERSION=1.1.0
+#   BUILD_NUMBER=2
+#   UNIVERSAL=true|false
+#   CODE_SIGN_IDENTITY="Developer ID Application: ..."
+#   NOTARY_KEYCHAIN_PROFILE="solocraft-notary"
+#   SPARKLE_KEYCHAIN_ACCOUNT="solocraft"
+#   TAP_REPO_DIR="/path/to/homebrew-tap"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -101,6 +100,40 @@ ditto -c -k --keepParent "$APP_PATH" "$ZIP_PATH"
 DMG_SHA256="$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')"
 echo "$DMG_SHA256  $(basename "$DMG_PATH")" > "$SHA_PATH"
 
+# Sparkle EdDSA signing & appcast generation (matching AbcTab / solocraft.app)
+SPARKLE_BIN_DIR="$ROOT/.build/artifacts/sparkle/Sparkle/bin"
+SPARKLE_ACCOUNT="${SPARKLE_KEYCHAIN_ACCOUNT:-solocraft}"
+APPCAST_PATH="$ROOT/dist/clipshot-appcast.xml"
+
+if [[ -x "$SPARKLE_BIN_DIR/sign_update" ]]; then
+    echo "==> 8. Signing DMG with Sparkle EdDSA key (account: $SPARKLE_ACCOUNT)..."
+    SPARKLE_SIGNATURE="$("$SPARKLE_BIN_DIR/sign_update" --account "$SPARKLE_ACCOUNT" "$DMG_PATH" 2>/dev/null || true)"
+    if [[ -n "$SPARKLE_SIGNATURE" ]]; then
+        echo "   Sparkle enclosure: $SPARKLE_SIGNATURE"
+    fi
+fi
+
+if [[ -x "$SPARKLE_BIN_DIR/generate_appcast" ]]; then
+    echo "==> 9. Generating Sparkle appcast ($APPCAST_PATH)..."
+    APPCAST_STAGE="$(mktemp -d)"
+    cp "$DMG_PATH" "$APPCAST_STAGE/"
+    if [[ -f "$ROOT/support/release-notes/${VERSION}.html" ]]; then
+        cp "$ROOT/support/release-notes/${VERSION}.html" "$APPCAST_STAGE/${APP_NAME}-${VERSION}.html"
+    fi
+    "$SPARKLE_BIN_DIR/generate_appcast" \
+        --account "$SPARKLE_ACCOUNT" \
+        --download-url-prefix "https://solocraft.app/downloads/" \
+        --link "https://solocraft.app/clipshot" \
+        --maximum-deltas 0 \
+        -o "$APPCAST_STAGE/clipshot-appcast.xml" \
+        "$APPCAST_STAGE" >/dev/null 2>&1 || true
+    if [[ -f "$APPCAST_STAGE/clipshot-appcast.xml" ]]; then
+        "$SPARKLE_BIN_DIR/sign_update" --account "$SPARKLE_ACCOUNT" "$APPCAST_STAGE/clipshot-appcast.xml" >/dev/null 2>&1 || true
+        cp "$APPCAST_STAGE/clipshot-appcast.xml" "$APPCAST_PATH"
+    fi
+    rm -rf "$APPCAST_STAGE"
+fi
+
 # Optionally sync Casks/clipshot.rb in a local checkout of solocraft-app/homebrew-tap.
 TAP_CASK_PATH="${TAP_REPO_DIR:+${TAP_REPO_DIR}/Casks/clipshot.rb}"
 if [[ -n "$TAP_CASK_PATH" && -f "$TAP_CASK_PATH" ]]; then
@@ -115,6 +148,9 @@ echo "   • App Bundle : $APP_PATH"
 echo "   • DMG Image  : $DMG_PATH"
 echo "   • ZIP Archive: $ZIP_PATH"
 echo "   • SHA256     : $DMG_SHA256"
+if [[ -f "$APPCAST_PATH" ]]; then
+    echo "   • Appcast XML: $APPCAST_PATH"
+fi
 if [[ -z "$TAP_CASK_PATH" || ! -f "$TAP_CASK_PATH" ]]; then
     echo ""
     echo "ℹ️  Remember to update Casks/clipshot.rb in solocraft-app/homebrew-tap:"

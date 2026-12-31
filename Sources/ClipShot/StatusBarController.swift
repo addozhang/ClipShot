@@ -8,15 +8,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let menu: NSMenu
     private let settings: AppSettings
     private let historyStore: HistoryStore
+    private let updater: AppUpdater
 
     var onEditClipboard: (() -> Void)?
     var onOpenFile: (() -> Void)?
     var onOpenHistoryItem: ((CaptureItem) -> Void)?
     var onOpenPreferences: (() -> Void)?
 
-    init(settings: AppSettings, historyStore: HistoryStore) {
+    init(settings: AppSettings, historyStore: HistoryStore, updater: AppUpdater) {
         self.settings = settings
         self.historyStore = historyStore
+        self.updater = updater
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.menu = NSMenu()
         super.init()
@@ -217,6 +219,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         loginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
         menu.addItem(loginItem)
 
+        let updateItem = NSMenuItem(title: L10n.checkForUpdates, action: #selector(handleCheckForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        updateItem.isEnabled = updater.canCheckForUpdates
+        menu.addItem(updateItem)
+
         let prefsItem = NSMenuItem(title: L10n.preferences, action: #selector(handleOpenPreferences), keyEquivalent: ",")
         prefsItem.target = self
         menu.addItem(prefsItem)
@@ -239,6 +246,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func handleEditClipboard() { onEditClipboard?() }
     @objc private func handleOpenFile() { onOpenFile?() }
+    @objc private func handleCheckForUpdates() { updater.checkForUpdates() }
     @objc private func handleOpenPreferences() { onOpenPreferences?() }
     @objc private func handleQuit() { NSApp.terminate(nil) }
 
