@@ -866,7 +866,7 @@ struct PreferencesView: View {
                         Image(systemName: "internaldrive")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
-                        Text(verbatim: "~/Library/Caches/com.clipshot.app/history/")
+                        Text(verbatim: "~/Library/Caches/app.solocraft.clipshot/history/")
                             .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ClipboardSelfMarker {
-    public static let pasteboardType = "com.clipshot.internal-copy"
+    public static let pasteboardType = "app.solocraft.clipshot.internal-copy"
 }
 
 public enum ClipboardClassifier {

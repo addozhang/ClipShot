@@ -25,7 +25,7 @@ public final class HistoryStore: ObservableObject {
     public nonisolated static var defaultCacheDirectory: URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Caches")
-        return caches.appendingPathComponent("com.clipshot.app/history", isDirectory: true)
+        return caches.appendingPathComponent("app.solocraft.clipshot/history", isDirectory: true)
     }
 
     public init(

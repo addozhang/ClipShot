@@ -48,7 +48,7 @@ On locked-down corporate Macs without admin privileges, third-party screenshot t
   - **Persistent Editing Preferences**: Automatically remembers your last-used tool (excluding temporary Crop), color, stroke width, redaction style & intensity, fill toggle, text size & background, spotlight dim opacity, export scale (`1x`/`2x`), and format (`PNG`/`JPG`) across windows and app restarts, with a one-click **Reset Remembered Options** button. Selecting an existing annotation temporarily reflects its attributes without overwriting saved defaults.
   - **Retina Export Control**: Toggle `1x` (72 DPI) / `2x` (144 DPI) and `PNG` / `JPG` with a live pixel readout.
   - **Zero-Friction Completion**: Press `⌘C` or `⌘↵` to copy the rendered image, close the editor, and dismiss the matching overlay card (or show a subtle `"Copied"` HUD toast when close-on-copy is disabled).
-- **Modern Sidebar Preferences**: 6-tab translucent sidebar (`General`, `Monitoring`, `Overlay`, `Editor`, `Shortcuts`, `Privacy`) featuring an interactive miniature macOS **Screen Corner Picker** with live **Preview Overlay** button, a visual **Keyboard Shortcuts** cheat sheet, and privacy-first memory history (last 20 captures wiped on quit by default, with optional disk caching in `~/Library/Caches/com.clipshot.app/history/`).
+- **Modern Sidebar Preferences**: 6-tab translucent sidebar (`General`, `Monitoring`, `Overlay`, `Editor`, `Shortcuts`, `Privacy`) featuring an interactive miniature macOS **Screen Corner Picker** with live **Preview Overlay** button, a visual **Keyboard Shortcuts** cheat sheet, and privacy-first memory history (last 20 captures wiped on quit by default, with optional disk caching in `~/Library/Caches/app.solocraft.clipshot/history/`).
 - **Automatic Bilingual UI**: Follows system language (English / 简体中文).
 
 ---
@@ -86,10 +86,28 @@ On locked-down corporate Macs without admin privileges, third-party screenshot t
 ## Requirements
 
 - macOS 14.0 (Sonoma) or later (with native Liquid Glass enhancements on macOS 26 Tahoe)
-- Apple Silicon (`arm64`)
-- Xcode or Command Line Tools (to build from source)
+- Universal binary (Apple Silicon & Intel)
+- Xcode or Command Line Tools *(only required if building from source)*
 
-## Build & Install (No Admin Required)
+## Download & Install
+
+### Direct Download (Recommended)
+
+Download the latest signed & Apple-notarized `ClipShot-*.dmg` from [GitHub Releases](https://github.com/addozhang/ClipShot/releases/latest), then drag `ClipShot.app` to `/Applications` (or `~/Applications` if you don't have admin rights).
+
+### Homebrew
+
+```bash
+brew tap addozhang/clipshot https://github.com/addozhang/ClipShot
+brew install --cask clipshot
+```
+
+> On managed Macs without admin privileges, install directly into your user folder:
+> ```bash
+> brew install --cask clipshot --appdir=~/Applications
+> ```
+
+### Build from Source (No Admin Required)
 
 ```bash
 git clone https://github.com/addozhang/ClipShot.git
@@ -98,7 +116,7 @@ chmod +x scripts/build-app.sh
 ./scripts/build-app.sh --install
 ```
 
-This builds a release binary, generates `AppIcon.icns`, assembles and ad-hoc signs `dist/ClipShot.app`, and installs it to `~/Applications/ClipShot.app`.
+This builds a release binary, generates `AppIcon.icns`, assembles and signs `dist/ClipShot.app`, and installs it to `~/Applications/ClipShot.app`.
 
 Run tests:
 
@@ -125,7 +143,10 @@ Tests/
   ClipShotCoreTests/     # Unit & visual rendering tests (filtering, geometry, CoreImage/CG, persistence)
 scripts/
   generate-icon.swift    # Procedural macOS 26 glass squircle icon generator
-  build-app.sh           # Release build, icon generation, .app bundling, ad-hoc signing & install
+  build-app.sh           # Universal release build, icon generation, .app bundling & code signing
+  release.sh             # Developer ID signing, Apple notarization, DMG/ZIP packaging & Cask sync
+Casks/
+  clipshot.rb            # Homebrew Cask formula
 ```
 
 ## License

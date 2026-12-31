@@ -99,7 +99,7 @@ final class AnnotationModelTests: XCTestCase {
 
     @MainActor
     func testEditorOptionsPersistAcrossRestart() {
-        let suiteName = "com.clipshot.tests.editor-persistence.\(UUID().uuidString)"
+        let suiteName = "app.solocraft.clipshot.tests.editor-persistence.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
@@ -152,7 +152,7 @@ final class AnnotationModelTests: XCTestCase {
 
     @MainActor
     func testResetEditorDefaults() {
-        let suiteName = "com.clipshot.tests.reset-defaults.\(UUID().uuidString)"
+        let suiteName = "app.solocraft.clipshot.tests.reset-defaults.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

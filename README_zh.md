@@ -48,7 +48,7 @@
   - **记住上次编辑配置**：实时持久化工具（临时的裁切不覆盖）、颜色、线条粗细、打码样式与强度、形状填充、文字字号与背景、聚光灯暗度、导出倍率（`1x`/`2x`）及格式（`PNG`/`JPG`），重启应用后自动恢复，并支持一键**重置已记住的编辑选项**；选中已有标注仅临时同步工具栏，不污染默认配置。
   - **Retina 导出控制**：一键切换 `1x`（72 DPI）/ `2x`（144 DPI）以及 `PNG` / `JPG`，实时显示输出像素尺寸。
   - **高频零摩擦收尾**：按 `⌘C` / `⌘↵` 复制并自动关闭编辑窗口、收起对应角落卡片（关闭「复制后自动关闭」时弹出居中 `Copied` HUD 提示）；也支持 `⌘S` 保存与拖拽手柄直接拖出编辑后图片。
-- **现代侧边栏偏好设置**：6 个通透侧边栏分区（`通用`、`监听`、`悬浮卡片`、`编辑`、`快捷键`、`隐私`），内置可交互迷你屏幕**四角位置选择器**与**预览悬浮卡片**按钮、键帽版**快捷键速查页**；历史记录**默认仅存内存**（退出即清空），可按需开启磁盘缓存（`~/Library/Caches/com.clipshot.app/history/`）并一键清空。
+- **现代侧边栏偏好设置**：6 个通透侧边栏分区（`通用`、`监听`、`悬浮卡片`、`编辑`、`快捷键`、`隐私`），内置可交互迷你屏幕**四角位置选择器**与**预览悬浮卡片**按钮、键帽版**快捷键速查页**；历史记录**默认仅存内存**（退出即清空），可按需开启磁盘缓存（`~/Library/Caches/app.solocraft.clipshot/history/`）并一键清空。
 - **自动双语界面**：跟随系统语言自动切换简体中文 / English。
 
 ---
@@ -86,10 +86,28 @@
 ## 环境要求
 
 - macOS 14.0 (Sonoma) 及以上（在 macOS 26 Tahoe 上自动启用原生 Liquid Glass 视觉效果）
-- Apple Silicon (`arm64`)
-- Xcode 或 Command Line Tools（源码构建）
+- Universal 通用架构（Apple Silicon & Intel）
+- Xcode 或 Command Line Tools *（仅源码自行构建时需要）*
 
-## 构建与安装（无需 admin 权限）
+## 下载安装
+
+### 直接下载 DMG（推荐）
+
+前往 [GitHub Releases](https://github.com/addozhang/ClipShot/releases/latest) 下载最新版本的 `ClipShot-*.dmg`（已经 Developer ID 签名并通过 Apple 公证，开箱无 Gatekeeper 拦截）。打开后将 `ClipShot.app` 拖入 `/Applications`，或无管理员权限时直接拖入 `~/Applications`。
+
+### Homebrew 安装
+
+```bash
+brew tap addozhang/clipshot https://github.com/addozhang/ClipShot
+brew install --cask clipshot
+```
+
+> 若在无管理员权限的公司电脑上使用，可安装到用户目录：
+> ```bash
+> brew install --cask clipshot --appdir=~/Applications
+> ```
+
+### 源码构建（无需 admin 权限）
 
 ```bash
 git clone https://github.com/addozhang/ClipShot.git
@@ -98,7 +116,7 @@ chmod +x scripts/build-app.sh
 ./scripts/build-app.sh --install
 ```
 
-脚本会编译 Release 版本、生成 `AppIcon.icns`、组装并 ad-hoc 签名 `dist/ClipShot.app`，随后安装至 `~/Applications/ClipShot.app`。
+脚本会编译 Release 版本、生成 `AppIcon.icns`、组装并签名 `dist/ClipShot.app`，随后安装至 `~/Applications/ClipShot.app`。
 
 运行单元测试：
 
@@ -125,7 +143,10 @@ Tests/
   ClipShotCoreTests/     # 单元测试与渲染回归测试
 scripts/
   generate-icon.swift    # 生成 macOS 26 玻璃质感圆角图标 (.icns)
-  build-app.sh           # Release 构建、图标生成、打包签名与安装脚本
+  build-app.sh           # Universal Release 构建、图标生成、打包与代码签名脚本
+  release.sh             # Developer ID 签名、Apple 公证、DMG/ZIP 打包与 Cask 同步脚本
+Casks/
+  clipshot.rb            # Homebrew Cask 安装配置
 ```
 
 ## 许可证

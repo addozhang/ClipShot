@@ -136,8 +136,8 @@ public enum L10n {
     public static var persistHistoryLabel: String { text("Persist recent 20 captures to disk cache", "将最近 20 张截图缓存到本地磁盘") }
     public static var persistHistoryHelp: String {
         text(
-            "Default is memory-only (cleared when ClipShot quits). When enabled, cached images are stored in ~/Library/Caches/com.clipshot.app/history/.",
-            "默认仅保存在内存中（退出即清空，不私自落盘）。开启后将缓存至 ~/Library/Caches/com.clipshot.app/history/。"
+            "Default is memory-only (cleared when ClipShot quits). When enabled, cached images are stored in ~/Library/Caches/app.solocraft.clipshot/history/.",
+            "默认仅保存在内存中（退出即清空，不私自落盘）。开启后将缓存至 ~/Library/Caches/app.solocraft.clipshot/history/。"
         )
     }
     public static var historyCountLabel: String { text("Stored items", "当前保留") }
