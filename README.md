@@ -98,13 +98,12 @@ Download the latest signed & Apple-notarized `ClipShot-*.dmg` from [GitHub Relea
 ### Homebrew
 
 ```bash
-brew tap addozhang/clipshot https://github.com/addozhang/ClipShot
-brew install --cask clipshot
+brew install --cask solocraft-app/tap/clipshot
 ```
 
 > On managed Macs without admin privileges, install directly into your user folder:
 > ```bash
-> brew install --cask clipshot --appdir=~/Applications
+> brew install --cask solocraft-app/tap/clipshot --appdir=~/Applications
 > ```
 
 ### Build from Source (No Admin Required)
@@ -144,9 +143,7 @@ Tests/
 scripts/
   generate-icon.swift    # Procedural macOS 26 glass squircle icon generator
   build-app.sh           # Universal release build, icon generation, .app bundling & code signing
-  release.sh             # Developer ID signing, Apple notarization, DMG/ZIP packaging & Cask sync
-Casks/
-  clipshot.rb            # Homebrew Cask formula
+  release.sh             # Developer ID signing, Apple notarization, and DMG/ZIP packaging
 ```
 
 ## License

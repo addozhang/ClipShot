@@ -98,13 +98,12 @@
 ### Homebrew 安装
 
 ```bash
-brew tap addozhang/clipshot https://github.com/addozhang/ClipShot
-brew install --cask clipshot
+brew install --cask solocraft-app/tap/clipshot
 ```
 
 > 若在无管理员权限的公司电脑上使用，可安装到用户目录：
 > ```bash
-> brew install --cask clipshot --appdir=~/Applications
+> brew install --cask solocraft-app/tap/clipshot --appdir=~/Applications
 > ```
 
 ### 源码构建（无需 admin 权限）
@@ -144,9 +143,7 @@ Tests/
 scripts/
   generate-icon.swift    # 生成 macOS 26 玻璃质感圆角图标 (.icns)
   build-app.sh           # Universal Release 构建、图标生成、打包与代码签名脚本
-  release.sh             # Developer ID 签名、Apple 公证、DMG/ZIP 打包与 Cask 同步脚本
-Casks/
-  clipshot.rb            # Homebrew Cask 安装配置
+  release.sh             # Developer ID 签名、Apple 公证与 DMG/ZIP 打包脚本
 ```
 
 ## 许可证

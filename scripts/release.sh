@@ -101,11 +101,12 @@ ditto -c -k --keepParent "$APP_PATH" "$ZIP_PATH"
 DMG_SHA256="$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')"
 echo "$DMG_SHA256  $(basename "$DMG_PATH")" > "$SHA_PATH"
 
-# Keep Homebrew Cask formula in sync when present.
-CASK_PATH="$ROOT/Casks/clipshot.rb"
-if [[ -f "$CASK_PATH" ]]; then
-    sed -i '' "s/^  version \".*\"/  version \"$VERSION\"/" "$CASK_PATH"
-    sed -i '' "s/^  sha256 .*/  sha256 \"$DMG_SHA256\"/" "$CASK_PATH"
+# Optionally sync Casks/clipshot.rb in a local checkout of solocraft-app/homebrew-tap.
+TAP_CASK_PATH="${TAP_REPO_DIR:+${TAP_REPO_DIR}/Casks/clipshot.rb}"
+if [[ -n "$TAP_CASK_PATH" && -f "$TAP_CASK_PATH" ]]; then
+    sed -i '' "s/^  version \".*\"/  version \"$VERSION\"/" "$TAP_CASK_PATH"
+    sed -i '' "s/^  sha256 .*/  sha256 \"$DMG_SHA256\"/" "$TAP_CASK_PATH"
+    echo "==> Synced Homebrew Cask: $TAP_CASK_PATH"
 fi
 
 echo ""
@@ -114,3 +115,9 @@ echo "   • App Bundle : $APP_PATH"
 echo "   • DMG Image  : $DMG_PATH"
 echo "   • ZIP Archive: $ZIP_PATH"
 echo "   • SHA256     : $DMG_SHA256"
+if [[ -z "$TAP_CASK_PATH" || ! -f "$TAP_CASK_PATH" ]]; then
+    echo ""
+    echo "ℹ️  Remember to update Casks/clipshot.rb in solocraft-app/homebrew-tap:"
+    echo "   version \"$VERSION\""
+    echo "   sha256 \"$DMG_SHA256\""
+fi
